@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balatrodle Unlimited</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#1a0a2e; --bg2:#2a1050; --gold:#f5c842; --gold2:#e8a820;
+    --red:#e84040; --green:#4ce87a; --blue:#5aabff; --purple:#c060ff;
+    --gray:#888; --white:#fff; --border:#5a2a9a;
+    --correct:#4ce87a; --partial:#f5c842; --wrong:#444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--white);font-family:'Nunito',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(1px 1px at 10% 20%,rgba(255,255,255,.4) 0%,transparent 100%),
+    radial-gradient(1px 1px at 30% 50%,rgba(255,255,255,.3) 0%,transparent 100%),
+    radial-gradient(1px 1px at 50% 10%,rgba(255,255,255,.5) 0%,transparent 100%),
+    radial-gradient(1px 1px at 70% 70%,rgba(255,255,255,.3) 0%,transparent 100%),
+    radial-gradient(1px 1px at 90% 30%,rgba(255,255,255,.4) 0%,transparent 100%),
+    radial-gradient(2px 2px at 55% 55%,rgba(200,150,255,.3) 0%,transparent 100%),
+    radial-gradient(2px 2px at 15% 65%,rgba(200,150,255,.2) 0%,transparent 100%);}
+  .container{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:20px 16px 60px;}
+
+  /* HEADER */
+  .header{text-align:center;padding:24px 0 18px;border-bottom:2px solid var(--border);margin-bottom:18px;}
+  .header h1{font-family:'Press Start 2P',monospace;font-size:clamp(12px,3.5vw,20px);color:var(--gold);
+    text-shadow:0 0 20px rgba(245,200,66,.5),3px 3px 0 rgba(0,0,0,.5);letter-spacing:2px;line-height:1.4;}
+  .header p{margin-top:8px;color:#aaa;font-size:13px;}
+  .stats-bar{display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:13px;flex-wrap:wrap;}
+  .stat{color:#aaa;} .stat span{color:var(--gold);font-weight:800;}
+
+  /* TABS */
+  .tabs{display:flex;gap:6px;margin-bottom:16px;}
+  .tab{flex:1;padding:10px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);
+    border-radius:8px;color:#777;font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;
+    cursor:pointer;transition:all .2s;text-align:center;text-transform:uppercase;letter-spacing:.5px;}
+  .tab.active{background:rgba(192,96,255,.15);border-color:var(--purple);color:var(--purple);}
+  .tab:hover:not(.active){border-color:#555;color:#ccc;}
+
+  /* PANELS */
+  #game-tab,#browser-tab{display:none;}
+  #game-tab.show,#browser-tab.show{display:block;}
+
+  /* MYSTERY CARD */
+  .mystery-section{display:flex;justify-content:center;margin-bottom:18px;}
+  .joker-card{width:110px;height:155px;background:linear-gradient(145deg,#3a1870,#1e0c40);
+    border:3px solid var(--border);border-radius:12px;display:flex;align-items:center;
+    justify-content:center;flex-direction:column;gap:5px;
+    box-shadow:0 0 30px rgba(120,60,200,.4),inset 0 1px 0 rgba(255,255,255,.1);position:relative;overflow:hidden;}
+  .joker-card::before{content:'?';font-family:'Press Start 2P',monospace;font-size:40px;color:rgba(120,60,200,.5);}
+  .joker-card.revealed::before{display:none;}
+  .joker-card .je{font-size:46px;display:none;}
+  .joker-card .jn{font-size:9px;font-weight:800;color:var(--gold);display:none;text-align:center;padding:0 5px;line-height:1.3;}
+  .joker-card.revealed .je,.joker-card.revealed .jn{display:block;}
+  .glow-ring{position:absolute;inset:-2px;border-radius:14px;border:2px solid transparent;
+    animation:gp 2s ease-in-out infinite;}
+  @keyframes gp{0%,100%{box-shadow:0 0 8px rgba(120,60,200,.3);}50%{box-shadow:0 0 20px rgba(120,60,200,.6),0 0 40px rgba(120,60,200,.3);}}
+
+  /* HINTS */
+  .hints-section{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:13px;margin-bottom:14px;}
+  .hints-title{font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:1px;margin-bottom:9px;font-weight:700;}
+  .hint-chips{display:flex;flex-wrap:wrap;gap:7px;}
+  .hint-chip{padding:4px 11px;border-radius:20px;font-size:12px;font-weight:700;border:1.5px solid;
+    opacity:0;transform:scale(.8);transition:all .3s;}
+  .hint-chip.visible{opacity:1;transform:scale(1);}
+  .hint-chip.rarity-common{background:rgba(130,130,130,.2);border-color:#888;color:#ccc;}
+  .hint-chip.rarity-uncommon{background:rgba(90,171,255,.15);border-color:var(--blue);color:var(--blue);}
+  .hint-chip.rarity-rare{background:rgba(220,60,60,.15);border-color:var(--red);color:var(--red);}
+  .hint-chip.rarity-legendary{background:rgba(192,96,255,.15);border-color:var(--purple);color:var(--purple);}
+  .hint-chip.type-mult{background:rgba(232,64,64,.15);border-color:var(--red);color:#ff8080;}
+  .hint-chip.type-xmult{background:rgba(192,96,255,.15);border-color:var(--purple);color:var(--purple);}
+  .hint-chip.type-chips{background:rgba(90,171,255,.15);border-color:var(--blue);color:var(--blue);}
+  .hint-chip.type-economy{background:rgba(245,200,66,.15);border-color:var(--gold);color:var(--gold);}
+  .hint-chip.type-retrigger{background:rgba(76,232,122,.15);border-color:var(--green);color:var(--green);}
+  .hint-chip.type-hand{background:rgba(200,200,200,.1);border-color:#999;color:#ccc;}
+  .hint-chip.type-other{background:rgba(200,200,200,.07);border-color:#555;color:#bbb;}
+  .hint-chip.effect{background:rgba(245,200,66,.08);border-color:rgba(245,200,66,.35);color:#ccc;}
+
+  /* SEARCH */
+  .search-section{margin-bottom:14px;position:relative;}
+  #search-input{width:100%;padding:12px 16px;background:rgba(255,255,255,.07);border:2px solid var(--border);
+    border-radius:9px;color:var(--white);font-family:'Nunito',sans-serif;font-size:15px;font-weight:600;
+    outline:none;transition:border-color .2s;}
+  #search-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(192,96,255,.1);}
+  #search-input::placeholder{color:#555;}
+  .autocomplete-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#1e0c40;
+    border:2px solid var(--border);border-radius:9px;max-height:220px;overflow-y:auto;z-index:100;display:none;}
+  .autocomplete-list.open{display:block;}
+  .autocomplete-item{padding:9px 13px;cursor:pointer;font-size:14px;font-weight:600;display:flex;
+    align-items:center;gap:9px;transition:background .15s;border-bottom:1px solid rgba(255,255,255,.04);}
+  .autocomplete-item:last-child{border-bottom:none;}
+  .autocomplete-item:hover,.autocomplete-item.selected{background:rgba(192,96,255,.15);}
+  .autocomplete-item .ir{margin-left:auto;font-size:10px;opacity:.6;font-weight:700;text-transform:uppercase;}
+  .guess-btn{margin-top:8px;width:100%;padding:12px;background:linear-gradient(135deg,#8030d0,#5010a0);
+    border:2px solid var(--purple);border-radius:9px;color:var(--white);font-family:'Nunito',sans-serif;
+    font-size:15px;font-weight:800;cursor:pointer;letter-spacing:1px;transition:all .2s;text-transform:uppercase;}
+  .guess-btn:hover:not(:disabled){background:linear-gradient(135deg,#9040e0,#6020b0);transform:translateY(-1px);
+    box-shadow:0 4px 20px rgba(192,96,255,.3);}
+  .guess-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  /* GUESS TABLE */
+  .col-headers{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:5px;margin-bottom:5px;}
+  .col-header{font-size:10px;color:#555;text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:.5px;padding:3px 0;}
+  .guess-row{display:grid;grid-template-columns:2fr 1fr 1fr 2fr;gap:5px;margin-bottom:5px;animation:si .3s ease;}
+  @keyframes si{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}
+  .gc{padding:9px 5px;border-radius:7px;font-size:10.5px;font-weight:700;text-align:center;
+    display:flex;align-items:center;justify-content:center;gap:3px;position:relative;overflow:hidden;}
+  .gc::before{content:'';position:absolute;inset:0;background:currentColor;opacity:.08;}
+  .gc.correct{color:var(--correct);border:1.5px solid var(--correct);}
+  .gc.wrong{color:#555;border:1.5px solid #333;}
+  .gc.partial{color:var(--partial);border:1.5px solid var(--partial);}
+  .gc .ind{font-size:13px;flex-shrink:0;}
+
+  /* RESULT */
+  .result-section{display:none;background:linear-gradient(145deg,rgba(40,10,80,.97),rgba(20,5,50,.99));
+    border:2px solid var(--gold);border-radius:14px;padding:24px;text-align:center;margin-bottom:18px;
+    animation:pop .4s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 40px rgba(245,200,66,.2);}
+  .result-section.show{display:block;}
+  @keyframes pop{from{opacity:0;transform:scale(.8);}to{opacity:1;transform:scale(1);}}
+  .result-section h2{font-family:'Press Start 2P',monospace;font-size:clamp(11px,2.5vw,17px);color:var(--gold);
+    margin-bottom:11px;text-shadow:0 0 20px rgba(245,200,66,.5);}
+  .ar{font-size:16px;font-weight:800;margin-bottom:5px;}
+  .ae{font-size:13px;color:#bbb;margin-bottom:16px;line-height:1.5;max-width:400px;margin-left:auto;margin-right:auto;}
+  .pa-btn{padding:12px 32px;background:linear-gradient(135deg,var(--gold2),var(--gold));border:none;
+    border-radius:9px;color:#1a0a2e;font-family:'Nunito',sans-serif;font-size:15px;font-weight:900;
+    cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .2s;
+    box-shadow:0 4px 20px rgba(245,200,66,.3);}
+  .pa-btn:hover{transform:translateY(-2px);box-shadow:0 6px 30px rgba(245,200,66,.5);}
+
+  .attempt-counter{text-align:center;font-size:13px;color:#666;margin-bottom:9px;display:flex;
+    align-items:center;justify-content:center;gap:12px;}
+  .attempt-counter span{color:var(--gold);font-weight:800;}
+  .skip-btn{background:none;border:1.5px solid rgba(255,255,255,.12);border-radius:7px;color:#555;
+    font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;cursor:pointer;padding:5px 11px;transition:all .2s;}
+  .skip-btn:hover{color:var(--red);border-color:var(--red);}
+
+  /* HOW TO PLAY */
+  .howto{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:9px;padding:13px;margin-bottom:14px;}
+  .howto-title{font-size:11px;color:#555;text-transform:uppercase;letter-spacing:1px;font-weight:700;
+    cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+  .howto-body{font-size:13px;color:#999;line-height:1.8;margin-top:9px;}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:7px;}
+  .leg-item{display:flex;align-items:center;gap:6px;font-size:12px;}
+  .leg-dot{width:12px;height:12px;border-radius:3px;}
+  .leg-dot.correct{background:var(--correct);} .leg-dot.partial{background:var(--partial);} .leg-dot.wrong{background:#444;}
+
+  /* ===== BROWSER TAB ===== */
+  .browser-controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center;}
+  .browser-search{flex:1;min-width:160px;padding:9px 13px;background:rgba(255,255,255,.07);
+    border:2px solid var(--border);border-radius:8px;color:var(--white);font-family:'Nunito',sans-serif;
+    font-size:14px;font-weight:600;outline:none;}
+  .browser-search:focus{border-color:var(--purple);}
+  .browser-search::placeholder{color:#444;}
+  .rarity-filters{display:flex;gap:5px;flex-wrap:wrap;}
+  .rf{padding:7px 12px;border-radius:7px;font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;
+    cursor:pointer;border:1.5px solid;transition:all .15s;background:none;}
+  .rf.all{border-color:#444;color:#666;} .rf.all.active{border-color:#aaa;color:#ddd;background:rgba(255,255,255,.07);}
+  .rf.Common{border-color:#555;color:#888;} .rf.Common.active{border-color:#aaa;color:#eee;background:rgba(150,150,150,.12);}
+  .rf.Uncommon{border-color:var(--blue);color:var(--blue);} .rf.Uncommon.active{background:rgba(90,171,255,.12);}
+  .rf.Rare{border-color:var(--red);color:var(--red);} .rf.Rare.active{background:rgba(232,64,64,.12);}
+  .rf.Legendary{border-color:var(--purple);color:var(--purple);} .rf.Legendary.active{background:rgba(192,96,255,.12);}
+  .browser-count{font-size:12px;color:#444;margin-bottom:10px;}
+
+  .joker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px;}
+  .jt{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.07);border-radius:9px;
+    padding:11px 9px;display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .2s;}
+  .jt:hover{background:rgba(255,255,255,.08);border-color:var(--border);transform:translateY(-2px);}
+  .jt-emoji{font-size:26px;}
+  .jt-name{font-size:11px;font-weight:800;text-align:center;color:var(--white);line-height:1.3;}
+  .jt-rarity{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:1px solid;}
+  .jt-rarity.Common{border-color:#555;color:#999;} .jt-rarity.Uncommon{border-color:var(--blue);color:var(--blue);}
+  .jt-rarity.Rare{border-color:var(--red);color:var(--red);} .jt-rarity.Legendary{border-color:var(--purple);color:var(--purple);}
+  .jt-type{font-size:10px;color:#555;font-weight:700;}
+  .jt-effect{font-size:10px;color:#777;text-align:center;line-height:1.4;}
+
+  canvas#cc{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:999;}
+  ::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:rgba(0,0,0,.2);}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+<canvas id="cc"></canvas>
+<div class="container">
+
+  <div class="header">
+    <h1>🃏 BALATRODLE</h1>
+    <p>Unlimited Edition — 150 Jokers — Guess the Joker!</p>
+    <div class="stats-bar">
+      <div class="stat">Played: <span id="sp">0</span></div>
+      <div class="stat">Won: <span id="sw">0</span></div>
+      <div class="stat">Win%: <span id="spct">0%</span></div>
+      <div class="stat">Streak: <span id="ss">0</span></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('game')">🎮 Play</button>
+    <button class="tab" onclick="switchTab('browser')">📖 All 150 Jokers</button>
+  </div>
+
+  <!-- ===== GAME TAB ===== -->
+  <div id="game-tab" class="show">
+
+    <div class="howto">
+      <div class="howto-title" onclick="toggleHowto()">HOW TO PLAY <span id="ha">▼</span></div>
+      <div class="howto-body" id="hb">
+        Guess the secret Balatro Joker in 8 attempts. After each guess, see color-coded feedback for Name, Rarity, Type and Effect.
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot correct"></div> Correct</div>
+          <div class="leg-item"><div class="leg-dot partial"></div> Partial / Close</div>
+          <div class="leg-item"><div class="leg-dot wrong"></div> Wrong</div>
+        </div>
+        Hints unlock as you guess. Study all 150 jokers in the Joker Browser tab!
+      </div>
+    </div>
+
+    <div class="mystery-section">
+      <div class="joker-card" id="jcard">
+        <div class="glow-ring"></div>
+        <span class="je" id="je"></span>
+        <span class="jn" id="jn"></span>
+      </div>
+    </div>
+
+    <div class="hints-section">
+      <div class="hints-title">🔍 Revealed Hints</div>
+      <div class="hint-chips" id="hc">
+        <span style="color:#333;font-size:13px;">Make your first guess to unlock hints...</span>
+      </div>
+    </div>
+
+    <div class="attempt-counter">
+      Attempt <span id="ca">1</span> / 8
+      <button class="skip-btn" onclick="giveUp()">Give Up</button>
+    </div>
+
+    <div class="search-section" id="gs">
+      <div style="position:relative">
+        <input type="text" id="search-input" placeholder="Search for a Joker name..." autocomplete="off"/>
+        <div class="autocomplete-list" id="al"></div>
+      </div>
+      <button class="guess-btn" id="gb" onclick="submitGuess()" disabled>Submit Guess</button>
+    </div>
+
+    <div id="glist-wrap">
+      <div class="col-headers">
+        <div class="col-header">Joker Name</div>
+        <div class="col-header">Rarity</div>
+        <div class="col-header">Type</div>
+        <div class="col-header">Effect</div>
+      </div>
+      <div id="gl"></div>
+    </div>
+
+    <div class="result-section" id="rs">
+      <h2 id="rt"></h2>
+      <div class="ar" id="ar"></div>
+      <div class="ae" id="ae"></div>
+      <button class="pa-btn" onclick="newGame()">▶ Play Again</button>
+    </div>
+
+  </div>
+
+  <!-- ===== BROWSER TAB ===== -->
+  <div id="browser-tab">
+    <div class="browser-controls">
+      <input type="text" class="browser-search" id="bsearch" placeholder="Search by name or effect..." oninput="renderBrowser()"/>
+      <div class="rarity-filters">
+        <button class="rf all active" onclick="setRF('All')">All</button>
+        <button class="rf Common" onclick="setRF('Common')">Common</button>
+        <button class="rf Uncommon" onclick="setRF('Uncommon')">Uncommon</button>
+        <button class="rf Rare" onclick="setRF('Rare')">Rare</button>
+        <button class="rf Legendary" onclick="setRF('Legendary')">Legendary</button>
+      </div>
+    </div>
+    <div class="browser-count" id="bc"></div>
+    <div class="joker-grid" id="jg"></div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// FULL JOKER ROSTER (150 total, deduped to ~145 unique names)
+// ============================================================
+const RAW = [
+  // COMMON
+  {name:"Joker",rarity:"Common",type:"Mult",effect:"+4 Mult",emoji:"🃏",kw:["mult","flat"]},
+  {name:"Greedy Joker",rarity:"Common",type:"Mult",effect:"+4 Mult per scored Diamond card",emoji:"💎",kw:["diamond","suit","mult"]},
+  {name:"Lusty Joker",rarity:"Common",type:"Mult",effect:"+4 Mult per scored Heart card",emoji:"❤️",kw:["heart","suit","mult"]},
+  {name:"Wrathful Joker",rarity:"Common",type:"Mult",effect:"+4 Mult per scored Spade card",emoji:"♠️",kw:["spade","suit","mult"]},
+  {name:"Gluttonous Joker",rarity:"Common",type:"Mult",effect:"+4 Mult per scored Club card",emoji:"♣️",kw:["club","suit","mult"]},
+  {name:"Jolly Joker",rarity:"Common",type:"Mult",effect:"+8 Mult if hand contains a Pair",emoji:"😊",kw:["pair","mult","hand"]},
+  {name:"Zany Joker",rarity:"Common",type:"Mult",effect:"+12 Mult if hand contains Three of a Kind",emoji:"😜",kw:["three","kind","mult"]},
+  {name:"Mad Joker",rarity:"Common",type:"Mult",effect:"+20 Mult if hand contains Four of a Kind",emoji:"😤",kw:["four","kind","mult"]},
+  {name:"Crazy Joker",rarity:"Common",type:"Mult",effect:"+12 Mult if hand contains a Straight",emoji:"🤪",kw:["straight","mult"]},
+  {name:"Droll Joker",rarity:"Common",type:"Mult",effect:"+10 Mult if hand contains a Flush",emoji:"😏",kw:["flush","mult"]},
+  {name:"Sly Joker",rarity:"Common",type:"Chips",effect:"+50 Chips if hand contains a Pair",emoji:"🦊",kw:["pair","chips"]},
+  {name:"Wily Joker",rarity:"Common",type:"Chips",effect:"+100 Chips if hand contains Three of a Kind",emoji:"🐺",kw:["three","kind","chips"]},
+  {name:"Clever Joker",rarity:"Common",type:"Chips",effect:"+150 Chips if hand contains Four of a Kind",emoji:"🦉",kw:["four","kind","chips"]},
+  {name:"Devious Joker",rarity:"Common",type:"Chips",effect:"+100 Chips if hand contains a Straight",emoji:"😈",kw:["straight","chips"]},
+  {name:"Crafty Joker",rarity:"Common",type:"Chips",effect:"+80 Chips if hand contains a Flush",emoji:"🛠️",kw:["flush","chips"]},
+  {name:"Half Joker",rarity:"Common",type:"Mult",effect:"+20 Mult if 3 or fewer cards played",emoji:"✂️",kw:["few","cards","played","mult"]},
+  {name:"Credit Card",rarity:"Common",type:"Economy",effect:"Go up to -$20 in debt",emoji:"💳",kw:["debt","money"]},
+  {name:"Banner",rarity:"Common",type:"Chips",effect:"+40 Chips per remaining Discard",emoji:"🏴",kw:["discard","chips","remaining"]},
+  {name:"Mystic Summit",rarity:"Common",type:"Mult",effect:"+15 Mult when 0 discards remaining",emoji:"🏔️",kw:["zero","discard","mult"]},
+  {name:"8 Ball",rarity:"Common",type:"Other",effect:"1 in 4 chance to create a Planet card when two 8s scored",emoji:"🎱",kw:["8","planet","chance","scored"]},
+  {name:"Misprint",rarity:"Common",type:"Mult",effect:"+0 to +23 Mult randomly each hand",emoji:"🖨️",kw:["random","mult"]},
+  {name:"Raised Fist",rarity:"Common",type:"Mult",effect:"Adds double lowest played card's rank as Mult",emoji:"✊",kw:["rank","lowest","double","mult"]},
+  {name:"Chaos the Clown",rarity:"Common",type:"Other",effect:"1 free Reroll per Shop",emoji:"🤡",kw:["reroll","shop","free"]},
+  {name:"Scary Face",rarity:"Common",type:"Chips",effect:"+30 Chips per scored face card",emoji:"👹",kw:["face","chips"]},
+  {name:"Abstract Joker",rarity:"Common",type:"Mult",effect:"+3 Mult per Joker owned",emoji:"🔷",kw:["joker","mult","per","owned"]},
+  {name:"Delayed Gratification",rarity:"Common",type:"Economy",effect:"Earn $2 per Discard if no Discards used by end of round",emoji:"⏳",kw:["discard","money","delay","earn"]},
+  {name:"Gros Michel",rarity:"Common",type:"Mult",effect:"+15 Mult; 1 in 6 chance destroyed at end of round",emoji:"🍌",kw:["mult","destroy","chance","banana"]},
+  {name:"Even Steven",rarity:"Common",type:"Mult",effect:"+4 Mult per scored even-rank card (2,4,6,8,10)",emoji:"🟢",kw:["even","mult","rank"]},
+  {name:"Odd Todd",rarity:"Common",type:"Chips",effect:"+31 Chips per scored odd-rank card (A,3,5,7,9)",emoji:"🟡",kw:["odd","chips","rank"]},
+  {name:"Scholar",rarity:"Common",type:"Chips",effect:"Played Aces give +20 Chips and +4 Mult",emoji:"📚",kw:["ace","chips","mult"]},
+  {name:"Business Card",rarity:"Common",type:"Economy",effect:"50% chance played face cards earn $1",emoji:"📇",kw:["face","money","chance","earn"]},
+  {name:"Supernova",rarity:"Common",type:"Mult",effect:"+Mult equal to number of times this poker hand played this run",emoji:"✨",kw:["mult","hand","played","times"]},
+  {name:"Ride the Bus",rarity:"Common",type:"Mult",effect:"+1 Mult per consecutive hand without a face card",emoji:"🚌",kw:["face","consecutive","mult"]},
+  {name:"Shoot the Moon",rarity:"Common",type:"Mult",effect:"Each Queen held in hand gives +13 Mult",emoji:"🌙",kw:["queen","held","mult"]},
+  {name:"Runner",rarity:"Common",type:"Chips",effect:"Gains +15 Chips each time hand contains a Straight",emoji:"🏃",kw:["straight","chips","gain"]},
+  {name:"Ice Cream",rarity:"Common",type:"Chips",effect:"+100 Chips; loses 5 Chips per hand played",emoji:"🍦",kw:["chips","lose","hand"]},
+  {name:"Splash",rarity:"Common",type:"Other",effect:"Every played card counts in scoring",emoji:"💦",kw:["every","scoring","card"]},
+  {name:"Blue Joker",rarity:"Common",type:"Chips",effect:"+2 Chips per remaining card in deck",emoji:"🔵",kw:["chips","deck","remaining"]},
+  {name:"Sixth Sense",rarity:"Common",type:"Other",effect:"Destroy first played 6 to create a Spectral card",emoji:"👁️",kw:["6","spectral","destroy"]},
+  {name:"Constellation",rarity:"Common",type:"xMult",effect:"Gains x0.1 Mult per Planet card used this run",emoji:"⭐",kw:["planet","mult","gain","x0.1"]},
+  {name:"Hiker",rarity:"Common",type:"Chips",effect:"Each played card permanently gains +4 Chips",emoji:"🥾",kw:["permanent","chips","played","card"]},
+  {name:"Green Joker",rarity:"Common",type:"Mult",effect:"+1 Mult per hand played; -1 Mult per discard",emoji:"💚",kw:["hand","discard","mult","gain","lose"]},
+  {name:"Superposition",rarity:"Common",type:"Other",effect:"Create Tarot card if hand is a Straight containing an Ace",emoji:"⚛️",kw:["tarot","straight","ace"]},
+  {name:"Todo List",rarity:"Common",type:"Economy",effect:"Earn $4 if poker hand matches the listed hand",emoji:"📋",kw:["money","match","hand","earn"]},
+  {name:"Cavendish",rarity:"Common",type:"xMult",effect:"x3 Mult; 1 in 1000 chance destroyed each round",emoji:"🍌",kw:["x3","mult","destroy","rare","chance"]},
+  {name:"Card Sharp",rarity:"Common",type:"xMult",effect:"x3 Mult if played hand is played for first time this run",emoji:"🗡️",kw:["first","time","mult","x3"]},
+  {name:"Red Card",rarity:"Common",type:"Mult",effect:"+3 Mult when any Booster Pack is skipped",emoji:"🟥",kw:["skip","pack","mult","booster"]},
+  {name:"Mime",rarity:"Common",type:"Retrigger",effect:"Retrigger all card abilities when held in hand",emoji:"🎭",kw:["retrigger","held","hand"]},
+  {name:"Satellite",rarity:"Common",type:"Economy",effect:"Earn $1 per Planet card used this run, paid each round",emoji:"🛰️",kw:["planet","money","round","earn"]},
+  {name:"Walkthrough",rarity:"Common",type:"Other",effect:"Create a Tarot card",emoji:"🗺️",kw:["tarot","create"]},
+  {name:"Four Fingers",rarity:"Common",type:"Hand",effect:"All Flushes and Straights can be made with 4 cards",emoji:"🖖",kw:["flush","straight","4","cards"]},
+  {name:"Burglar",rarity:"Common",type:"Hand",effect:"+3 Hands each round; lose all Discards",emoji:"🦹",kw:["hands","discard","plus"]},
+  {name:"Blackboard",rarity:"Common",type:"xMult",effect:"x3 Mult if all cards held are Spades or Clubs",emoji:"🖤",kw:["spade","club","mult","x3","black"]},
+  {name:"Troubadour",rarity:"Common",type:"Hand",effect:"+2 Hand size; -1 Hand per round",emoji:"🎸",kw:["hand","size","minus"]},
+  {name:"Reserved Parking",rarity:"Common",type:"Economy",effect:"50% chance each held face card earns $1",emoji:"🅿️",kw:["face","money","held","chance"]},
+  {name:"Mail-in Rebate",rarity:"Common",type:"Economy",effect:"Earn $3 per discarded card of a specific rank (changes each ante)",emoji:"📬",kw:["discard","money","rank","earn"]},
+  {name:"To the Moon",rarity:"Common",type:"Economy",effect:"Earn +$1 per $5 of interest",emoji:"🚀",kw:["interest","money","earn"]},
+  {name:"Hallucination",rarity:"Common",type:"Other",effect:"50% chance to create Tarot when Booster Pack is opened",emoji:"🌈",kw:["tarot","pack","chance","open"]},
+  {name:"Fortune Teller",rarity:"Common",type:"Mult",effect:"+1 Mult per Tarot card used this run",emoji:"🔮",kw:["tarot","mult","run"]},
+  {name:"Juggler",rarity:"Common",type:"Hand",effect:"+1 Max Hand size",emoji:"🤹",kw:["hand","max","size","plus"]},
+  {name:"Drunkard",rarity:"Common",type:"Other",effect:"+1 Discard per round",emoji:"🍺",kw:["discard","plus","round"]},
+  {name:"Stone Joker",rarity:"Common",type:"Chips",effect:"+25 Chips per Stone card in full deck",emoji:"🪨",kw:["stone","chips","deck"]},
+  {name:"Golden Joker",rarity:"Common",type:"Economy",effect:"Earn $4 at end of round",emoji:"🌟",kw:["money","earn","end","round"]},
+  // UNCOMMON
+  {name:"Joker Stencil",rarity:"Uncommon",type:"xMult",effect:"x1 Mult per empty Joker slot (including this)",emoji:"🎨",kw:["empty","slot","mult"]},
+  {name:"Fibonacci",rarity:"Uncommon",type:"Mult",effect:"+8 Mult when Ace, 2, 3, 5, or 8 scored",emoji:"🌀",kw:["fibonacci","mult","ace","2","3","5","8"]},
+  {name:"Steel Joker",rarity:"Uncommon",type:"xMult",effect:"Gains x0.2 Mult per Steel card in full deck",emoji:"⚙️",kw:["steel","mult","deck","gain","x0.2"]},
+  {name:"Dusk",rarity:"Uncommon",type:"Retrigger",effect:"Retrigger all played cards on final hand of round",emoji:"🌆",kw:["final","retrigger","last","hand"]},
+  {name:"Ceremonial Dagger",rarity:"Uncommon",type:"Mult",effect:"Destroys Joker to right; adds double its sell value as Mult",emoji:"🗡️",kw:["destroy","sell","mult","right","double"]},
+  {name:"Marble Joker",rarity:"Uncommon",type:"Other",effect:"Adds a Stone card to deck when Blind is selected",emoji:"🔮",kw:["stone","deck","blind","add"]},
+  {name:"Loyalty Card",rarity:"Uncommon",type:"xMult",effect:"x4 Mult after every 5 hands played",emoji:"🎖️",kw:["5","hands","mult","x4","every"]},
+  {name:"Spare Trousers",rarity:"Uncommon",type:"Mult",effect:"Gains +2 Mult if played hand contains Two Pair",emoji:"👖",kw:["two","pair","mult","gain"]},
+  {name:"Ramen",rarity:"Uncommon",type:"xMult",effect:"x2 Mult; loses x0.01 per discarded card",emoji:"🍜",kw:["mult","lose","discard","x2"]},
+  {name:"Walkie Talkie",rarity:"Uncommon",type:"Chips",effect:"10s and 4s give +10 Chips and +4 Mult when scored",emoji:"📻",kw:["10","4","chips","mult"]},
+  {name:"Seltzer",rarity:"Uncommon",type:"Retrigger",effect:"Retrigger all cards for 10 hands then destroyed",emoji:"🫧",kw:["retrigger","10","hand","destroy"]},
+  {name:"Castle",rarity:"Uncommon",type:"Chips",effect:"Gains +3 Chips per discarded card of its suit",emoji:"🏰",kw:["discard","suit","chips","gain"]},
+  {name:"Smiley Face",rarity:"Uncommon",type:"Mult",effect:"+4 Mult per scored face card",emoji:"😁",kw:["face","mult","scored"]},
+  {name:"Golden Ticket",rarity:"Uncommon",type:"Economy",effect:"Played Gold cards earn $4 each",emoji:"🎟️",kw:["gold","money","earn","played"]},
+  {name:"Mr. Bones",rarity:"Uncommon",type:"Other",effect:"Prevent death once if chips are 25%+ of required; self-destructs",emoji:"💀",kw:["prevent","death","survive","chips","destroy"]},
+  {name:"Acrobat",rarity:"Uncommon",type:"xMult",effect:"x3 Mult on final hand of round",emoji:"🤸",kw:["final","last","hand","mult","x3"]},
+  {name:"Sock and Buskin",rarity:"Uncommon",type:"Retrigger",effect:"Retrigger all played face cards",emoji:"🧦",kw:["face","retrigger","played"]},
+  {name:"Swashbuckler",rarity:"Uncommon",type:"Mult",effect:"+Mult equal to total sell value of all Jokers",emoji:"⚔️",kw:["sell","joker","mult","value"]},
+  {name:"Throwback",rarity:"Uncommon",type:"xMult",effect:"x0.25 Mult per Blind skipped this run",emoji:"⏮️",kw:["skip","blind","mult","run","x0.25"]},
+  {name:"Hanging Chad",rarity:"Uncommon",type:"Retrigger",effect:"Retrigger first played card 2 additional times",emoji:"📄",kw:["retrigger","first","played","2"]},
+  {name:"Rough Gem",rarity:"Uncommon",type:"Economy",effect:"Played Diamond cards earn $1 each",emoji:"💠",kw:["diamond","money","earn"]},
+  {name:"Bloodstone",rarity:"Uncommon",type:"xMult",effect:"50% chance scored Hearts give x1.5 Mult",emoji:"🩸",kw:["heart","mult","chance","x1.5"]},
+  {name:"Arrowhead",rarity:"Uncommon",type:"Chips",effect:"+50 Chips per played Spade card",emoji:"🏹",kw:["spade","chips"]},
+  {name:"Onyx Agate",rarity:"Uncommon",type:"Mult",effect:"+7 Mult per played Club card",emoji:"⬛",kw:["club","mult"]},
+  {name:"Glass Joker",rarity:"Uncommon",type:"xMult",effect:"Gains x0.75 Mult per Glass card destroyed",emoji:"🫗",kw:["glass","destroy","mult","gain","x0.75"]},
+  {name:"Showman",rarity:"Uncommon",type:"Other",effect:"Joker, Tarot, Planet, Spectral can appear multiple times in shop",emoji:"🎩",kw:["multiple","duplicate","appear","shop"]},
+  {name:"Flower Pot",rarity:"Uncommon",type:"xMult",effect:"x3 Mult if played hand contains all 4 suits",emoji:"🪴",kw:["all","suit","mult","x3","four"]},
+  {name:"Merry Andy",rarity:"Uncommon",type:"Other",effect:"+3 Discards per round; -1 Hand size",emoji:"🎄",kw:["discard","hand","size","plus","minus"]},
+  {name:"Oops! All 6s",rarity:"Uncommon",type:"Other",effect:"Doubles all listed bonus probabilities",emoji:"6️⃣",kw:["probability","double","luck","bonus"]},
+  {name:"The Idol",rarity:"Uncommon",type:"xMult",effect:"Each played card of a selected rank gives x2 Mult",emoji:"🗿",kw:["rank","mult","x2","selected"]},
+  {name:"Seeing Double",rarity:"Uncommon",type:"xMult",effect:"x2 Mult if played hand has Club flush and one other suit",emoji:"👀",kw:["club","flush","suit","mult","x2"]},
+  {name:"Matador",rarity:"Uncommon",type:"Economy",effect:"Earn $8 if played hand triggers the Boss Blind",emoji:"🐂",kw:["boss","money","trigger","earn"]},
+  {name:"Lucky Cat",rarity:"Uncommon",type:"xMult",effect:"Gains x0.25 Mult per Lucky card trigger",emoji:"🐱",kw:["lucky","mult","gain","trigger","x0.25"]},
+  {name:"Bull",rarity:"Uncommon",type:"Chips",effect:"+2 Chips per $1 in bank",emoji:"🐄",kw:["chips","money","bank"]},
+  {name:"Diet Cola",rarity:"Uncommon",type:"Other",effect:"Sell this to create a free Double Tag",emoji:"🥤",kw:["sell","tag","double"]},
+  {name:"Trading Card",rarity:"Uncommon",type:"Economy",effect:"Earn $3 if first discard is a single card",emoji:"🃏",kw:["discard","single","money","earn"]},
+  {name:"Flash Card",rarity:"Uncommon",type:"Mult",effect:"+2 Mult per reroll in shop this round",emoji:"⚡",kw:["reroll","mult","shop"]},
+  {name:"Popcorn",rarity:"Uncommon",type:"Mult",effect:"+20 Mult; -4 Mult per round played",emoji:"🍿",kw:["mult","lose","round","per"]},
+  {name:"Ancient Joker",rarity:"Uncommon",type:"xMult",effect:"Scored card of a random suit gives x1.5 Mult (changes each round)",emoji:"🏺",kw:["suit","random","mult","x1.5"]},
+  {name:"Wee Joker",rarity:"Uncommon",type:"Chips",effect:"Gains +8 Chips when a 2 is scored",emoji:"🐣",kw:["2","chips","gain"]},
+  {name:"Obelisk",rarity:"Uncommon",type:"xMult",effect:"Gains x0.2 Mult per consecutive hand without playing most played hand",emoji:"🗼",kw:["consecutive","hand","mult","gain","x0.2"]},
+  {name:"Luchador",rarity:"Uncommon",type:"Other",effect:"Sell this card to disable the current Boss Blind effect",emoji:"🤼",kw:["sell","boss","disable","blind"]},
+  {name:"Photograph",rarity:"Uncommon",type:"xMult",effect:"First played face card each round gives x2 Mult",emoji:"📷",kw:["face","first","mult","x2"]},
+  {name:"Gift Card",rarity:"Uncommon",type:"Economy",effect:"Add $1 to every Joker and Consumable in shop",emoji:"🎁",kw:["money","shop","joker","add"]},
+  {name:"Turtle Bean",rarity:"Uncommon",type:"Hand",effect:"+5 Hand size; reduces by 1 each round",emoji:"🫘",kw:["hand","size","reduce","round"]},
+  {name:"Erosion",rarity:"Uncommon",type:"Mult",effect:"+4 Mult per card below starting deck size",emoji:"🏜️",kw:["deck","size","mult","below"]},
+  {name:"Rubber Band",rarity:"Uncommon",type:"Mult",effect:"+1 Mult per $5 above $20",emoji:"🔴",kw:["money","mult","above"]},
+  {name:"Vampire",rarity:"Uncommon",type:"xMult",effect:"Gains x0.1 Mult per Enhanced card played; removes Enhancement",emoji:"🧛",kw:["enhance","mult","gain","remove","x0.1"]},
+  {name:"Shortcut",rarity:"Uncommon",type:"Hand",effect:"Straights can be made with gaps of 1 rank",emoji:"⤴️",kw:["straight","gap","rank"]},
+  {name:"Hologram",rarity:"Uncommon",type:"xMult",effect:"Gains x0.25 Mult per playing card added to deck",emoji:"📡",kw:["deck","add","mult","gain","x0.25"]},
+  {name:"Vagabond",rarity:"Uncommon",type:"Other",effect:"Create Tarot card if hand is played with $4 or less",emoji:"🎒",kw:["tarot","money","create","poor"]},
+  {name:"Baron",rarity:"Uncommon",type:"xMult",effect:"Each King held in hand gives x1.5 Mult",emoji:"🎭",kw:["king","held","mult","x1.5"]},
+  {name:"Cloud 9",rarity:"Uncommon",type:"Economy",effect:"Earn $1 per 9 in full deck at end of round",emoji:"☁️",kw:["9","money","deck","earn"]},
+  {name:"Rocket",rarity:"Uncommon",type:"Economy",effect:"Earn $1 at end of round; payout +$2 when Boss Blind defeated",emoji:"🚀",kw:["boss","money","earn","increase"]},
+  {name:"Midas Mask",rarity:"Uncommon",type:"Other",effect:"All played face cards become Gold cards when scored",emoji:"🎭",kw:["face","gold","scored","convert"]},
+  {name:"Liar's Bat",rarity:"Uncommon",type:"Other",effect:"Gains Negative edition when sold",emoji:"🦇",kw:["negative","sell","edition"]},
+  {name:"Bootstraps",rarity:"Uncommon",type:"Mult",effect:"+2 Mult per $5 you have (minimum $25 to activate)",emoji:"👢",kw:["money","mult","per"]},
+  {name:"Canteen",rarity:"Uncommon",type:"Chips",effect:"Gains +20 Chips when a Straight is played",emoji:"🍶",kw:["straight","chips","gain"]},
+  {name:"Cartomancer",rarity:"Uncommon",type:"Other",effect:"Create a Tarot card when Blind is selected",emoji:"🃏",kw:["tarot","blind","create"]},
+  {name:"Astronomer",rarity:"Uncommon",type:"Economy",effect:"All Planet cards and Celestial Packs are free in shop",emoji:"🔭",kw:["planet","free","pack","buy"]},
+  {name:"Burnt Joker",rarity:"Uncommon",type:"Hand",effect:"Upgrade a random poker hand after each discard",emoji:"🔥",kw:["upgrade","hand","discard","random"]},
+  {name:"Madness",rarity:"Uncommon",type:"xMult",effect:"On Small/Big Blind selected: gain x0.5 Mult and destroy random Joker",emoji:"😵",kw:["blind","mult","gain","destroy","x0.5"]},
+  {name:"Square Joker",rarity:"Uncommon",type:"Chips",effect:"Gains +4 Chips when played hand is exactly 4 cards",emoji:"🟦",kw:["4","chips","gain","hand"]},
+  {name:"Seance",rarity:"Uncommon",type:"Other",effect:"Create a Spectral card if poker hand is a Straight Flush",emoji:"🕯️",kw:["spectral","straight","flush","create"]},
+  {name:"Riff-Raff",rarity:"Uncommon",type:"Other",effect:"When Blind selected, create 2 random Common Jokers",emoji:"🎺",kw:["common","joker","create","blind","2"]},
+  {name:"Vampire",rarity:"Uncommon",type:"xMult",effect:"Gains x0.1 Mult per Enhanced card played; removes Enhancement",emoji:"🧛",kw:["enhance","mult","remove"]},
+  // RARE
+  {name:"DNA",rarity:"Rare",type:"Other",effect:"Copy first played card to deck on first hand of round",emoji:"🧬",kw:["copy","card","deck","first"]},
+  {name:"Stuntman",rarity:"Rare",type:"Chips",effect:"+250 Chips; -2 Joker slots",emoji:"🎬",kw:["chips","joker","slot","minus"]},
+  {name:"Invisible Joker",rarity:"Rare",type:"Other",effect:"After 2 rounds, sell to duplicate a random Joker",emoji:"👻",kw:["duplicate","sell","joker","2","rounds"]},
+  {name:"Brainstorm",rarity:"Rare",type:"Other",effect:"Copy ability of leftmost Joker",emoji:"🧠",kw:["copy","left","joker","ability"]},
+  {name:"Driver's License",rarity:"Rare",type:"xMult",effect:"x3 Mult if 16+ Enhanced cards in full deck",emoji:"🪪",kw:["enhanced","deck","mult","x3","16"]},
+  {name:"Baseball Card",rarity:"Rare",type:"xMult",effect:"Uncommon Jokers each give x1.5 Mult",emoji:"⚾",kw:["uncommon","joker","mult","x1.5"]},
+  {name:"Blueprint",rarity:"Rare",type:"Other",effect:"Copy the ability of the Joker to the right",emoji:"📐",kw:["copy","joker","right","ability"]},
+  {name:"Hit the Road",rarity:"Rare",type:"xMult",effect:"Gains x0.5 Mult per Jack discarded this run",emoji:"🛣️",kw:["jack","discard","mult","gain","x0.5"]},
+  {name:"The Duo",rarity:"Rare",type:"xMult",effect:"x2 Mult if played hand contains a Pair",emoji:"👥",kw:["pair","mult","x2"]},
+  {name:"The Trio",rarity:"Rare",type:"xMult",effect:"x3 Mult if played hand contains Three of a Kind",emoji:"🎶",kw:["three","kind","mult","x3"]},
+  {name:"The Family",rarity:"Rare",type:"xMult",effect:"x4 Mult if played hand contains Four of a Kind",emoji:"👨‍👩‍👧‍👦",kw:["four","kind","mult","x4"]},
+  {name:"The Order",rarity:"Rare",type:"xMult",effect:"x3 Mult if played hand contains a Straight",emoji:"⚖️",kw:["straight","mult","x3"]},
+  {name:"The Tribe",rarity:"Rare",type:"xMult",effect:"x2 Mult if played hand contains a Flush",emoji:"🏕️",kw:["flush","mult","x2"]},
+  {name:"Campfire",rarity:"Rare",type:"xMult",effect:"Gains x0.25 Mult per card sold; resets after Boss Blind",emoji:"🔥",kw:["sell","mult","gain","boss","x0.25"]},
+  {name:"Zookeeper",rarity:"Rare",type:"Other",effect:"Create a random Spectral card",emoji:"🦁",kw:["spectral","create","random"]},
+  {name:"Ticket",rarity:"Rare",type:"Economy",effect:"Gain extra $1 per hand size above 5",emoji:"🎫",kw:["money","hand","size","above"]},
+  {name:"Cauldron",rarity:"Rare",type:"Other",effect:"Create a random Tarot card when any Booster Pack is opened",emoji:"🫖",kw:["tarot","pack","create","random"]},
+  {name:"Glass Joker",rarity:"Rare",type:"xMult",effect:"Gains x0.75 Mult per Glass card destroyed",emoji:"🔮",kw:["glass","destroy","mult","gain"]},
+  {name:"Satellite",rarity:"Rare",type:"Economy",effect:"Earn $1 per Planet used in run at end of round",emoji:"🌍",kw:["planet","earn","money","run"]},
+  {name:"Ancient Joker",rarity:"Rare",type:"xMult",effect:"Random suit gives x1.5 Mult; changes each round",emoji:"🏺",kw:["suit","random","mult","x1.5"]},
+  // LEGENDARY
+  {name:"Canio",rarity:"Legendary",type:"xMult",effect:"Gains x1 Mult each time a face card is destroyed",emoji:"🎪",kw:["face","destroy","mult","x1"]},
+  {name:"Triboulet",rarity:"Legendary",type:"xMult",effect:"Played Kings and Queens each give x2 Mult",emoji:"👑",kw:["king","queen","mult","x2"]},
+  {name:"Yorick",rarity:"Legendary",type:"xMult",effect:"Gains x1 Mult for every 23rd card discarded",emoji:"💀",kw:["discard","23","mult","x1"]},
+  {name:"Chicot",rarity:"Legendary",type:"Other",effect:"Disables effect of the Boss Blind",emoji:"🃏",kw:["boss","disable","blind"]},
+  {name:"Perkeo",rarity:"Legendary",type:"Other",effect:"Creates Negative copy of random consumable at end of each Shop",emoji:"🍷",kw:["negative","copy","consumable","shop","random"]},
+];
+
+// Deduplicate by name
+const seen=new Set(), JOKERS=RAW.filter(j=>{if(seen.has(j.name))return false;seen.add(j.name);return true;});
+
+// ============================================================
+// GAME STATE
+// ============================================================
+let target=null, guesses=[], gameOver=false, selectedJoker=null;
+const MAX=8;
+let stats=JSON.parse(localStorage.getItem('bld3_s')||'{"played":0,"won":0,"streak":0}');
+
+const rc=r=>'rarity-'+r.toLowerCase();
+const tc=t=>'type-'+t.toLowerCase().replace(/[\s\/]+/g,'-');
+
+function cmp(g,t){
+  const nm=g.name===t.name?'correct':'wrong';
+  const rm=g.rarity===t.rarity?'correct':'wrong';
+  const tm=g.type===t.type?'correct':'wrong';
+  const ov=(g.kw||[]).filter(k=>(t.kw||[]).includes(k)).length;
+  const em=ov>=3?'correct':ov>=1?'partial':'wrong';
+  return{nm,rm,tm,em};
+}
+
+function newGame(){
+  target=JOKERS[Math.floor(Math.random()*JOKERS.length)];
+  guesses=[];gameOver=false;selectedJoker=null;
+  document.getElementById('gl').innerHTML='';
+  document.getElementById('rs').classList.remove('show');
+  document.getElementById('gs').style.display='';
+  document.getElementById('ca').textContent='1';
+  document.getElementById('hc').innerHTML='<span style="color:#333;font-size:13px;">Make your first guess to unlock hints...</span>';
+  document.getElementById('jcard').classList.remove('revealed');
+  document.getElementById('je').textContent='';
+  document.getElementById('jn').textContent='';
+  si.value='';si.disabled=false;
+  document.getElementById('gb').disabled=true;
+  upStats();
+}
+
+function upStats(){
+  document.getElementById('sp').textContent=stats.played;
+  document.getElementById('sw').textContent=stats.won;
+  const p=stats.played>0?Math.round(stats.won/stats.played*100):0;
+  document.getElementById('spct').textContent=p+'%';
+  document.getElementById('ss').textContent=stats.streak;
+}
+function saveStats(){localStorage.setItem('bld3_s',JSON.stringify(stats));}
+
+// Autocomplete
+const si=document.getElementById('search-input');
+const al=document.getElementById('al');
+let acS=-1;
+
+si.addEventListener('input',()=>{
+  const q=si.value.toLowerCase().trim();
+  acS=-1;selectedJoker=null;
+  document.getElementById('gb').disabled=true;
+  if(!q){al.classList.remove('open');return;}
+  const used=new Set(guesses.map(g=>g.n));
+  const m=JOKERS.filter(j=>j.name.toLowerCase().includes(q)&&!used.has(j.name)).slice(0,10);
+  if(!m.length){al.classList.remove('open');return;}
+  al.innerHTML=m.map((j,i)=>`<div class="autocomplete-item" data-i="${i}" onclick="sel(${JOKERS.indexOf(j)})"><span>${j.emoji}</span><span>${j.name}</span><span class="ir">${j.rarity}</span></div>`).join('');
+  al._m=m; al.classList.add('open');
+});
+si.addEventListener('keydown',e=>{
+  const its=al.querySelectorAll('.autocomplete-item');
+  if(e.key==='ArrowDown'){acS=Math.min(acS+1,its.length-1);hiAC(its);e.preventDefault();}
+  else if(e.key==='ArrowUp'){acS=Math.max(acS-1,-1);hiAC(its);e.preventDefault();}
+  else if(e.key==='Enter'){if(acS>=0&&al._m)sel(JOKERS.indexOf(al._m[acS]));else if(selectedJoker)submitGuess();}
+  else if(e.key==='Escape')al.classList.remove('open');
+});
+function hiAC(its){its.forEach((el,i)=>el.classList.toggle('selected',i===acS));}
+document.addEventListener('click',e=>{if(!e.target.closest('#search-input')&&!e.target.closest('#al'))al.classList.remove('open');});
+function sel(idx){selectedJoker=JOKERS[idx];si.value=selectedJoker.name;al.classList.remove('open');document.getElementById('gb').disabled=false;}
+
+function submitGuess(){
+  if(!selectedJoker||gameOver)return;
+  const g=selectedJoker, r=cmp(g,target);
+  guesses.push({n:g.name,r});
+  renderRow(g,r);
+  revealHints();
+  document.getElementById('ca').textContent=Math.min(guesses.length+1,MAX);
+  si.value='';selectedJoker=null;document.getElementById('gb').disabled=true;
+  if(g.name===target.name)endGame(true);
+  else if(guesses.length>=MAX)endGame(false);
+}
+
+function renderRow(g,r){
+  const list=document.getElementById('gl');
+  const row=document.createElement('div');row.className='guess-row';
+  const ic=m=>m==='correct'?'✅':m==='partial'?'🟡':'❌';
+  row.innerHTML=`
+    <div class="gc ${r.nm}"><span class="ind">${ic(r.nm)}</span><span style="font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${g.emoji} ${g.name}</span></div>
+    <div class="gc ${r.rm}"><span class="ind">${ic(r.rm)}</span><span style="font-size:10px">${g.rarity}</span></div>
+    <div class="gc ${r.tm}"><span class="ind">${ic(r.tm)}</span><span style="font-size:10px">${g.type}</span></div>
+    <div class="gc ${r.em}"><span class="ind">${ic(r.em)}</span><span style="font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${g.effect.substring(0,38)}${g.effect.length>38?'…':''}</span></div>`;
+  list.insertBefore(row,list.firstChild);
+}
+
+function revealHints(){
+  const n=guesses.length,chips=[];
+  if(n>=1)chips.push({text:target.rarity,cls:rc(target.rarity)});
+  if(n>=2)chips.push({text:target.type+' type',cls:tc(target.type)});
+  if(n>=3)chips.push({text:target.effect.split(' ').slice(0,5).join(' ')+'…',cls:'effect'});
+  if(n>=5)chips.push({text:target.emoji+' Emoji hint',cls:'effect'});
+  if(n>=7)chips.push({text:'Starts with: '+target.name[0],cls:'effect'});
+  document.getElementById('hc').innerHTML=chips.map(h=>`<span class="hint-chip ${h.cls} visible">${h.text}</span>`).join('');
+}
+
+function endGame(won){
+  gameOver=true;stats.played++;
+  if(won){stats.won++;stats.streak++;confetti();}
+  else stats.streak=0;
+  saveStats();upStats();
+  document.getElementById('jcard').classList.add('revealed');
+  document.getElementById('je').textContent=target.emoji;
+  document.getElementById('jn').textContent=target.name;
+  document.getElementById('rt').textContent=won?(guesses.length===1?'🏆 PERFECT!':'🎉 YOU GOT IT!'):'💀 GAME OVER';
+  document.getElementById('ar').textContent=`${target.emoji} ${target.name} (${target.rarity})`;
+  document.getElementById('ae').textContent=target.effect;
+  document.getElementById('gs').style.display='none';
+  document.getElementById('rs').classList.add('show');
+}
+function giveUp(){if(!gameOver)endGame(false);}
+
+function confetti(){
+  const c=document.getElementById('cc'),ctx=c.getContext('2d');
+  c.width=window.innerWidth;c.height=window.innerHeight;
+  const cols=['#f5c842','#c060ff','#4ce87a','#5aabff','#e84040','#fff'];
+  const p=Array.from({length:90},()=>({x:Math.random()*c.width,y:Math.random()*-200,w:Math.random()*10+5,h:Math.random()*5+3,color:cols[Math.floor(Math.random()*cols.length)],angle:Math.random()*Math.PI*2,vx:(Math.random()-.5)*4,vy:Math.random()*4+2,va:(Math.random()-.5)*.2}));
+  let f=0;function draw(){ctx.clearRect(0,0,c.width,c.height);p.forEach(p=>{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.fillStyle=p.color;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();p.x+=p.vx;p.y+=p.vy;p.angle+=p.va;});if(++f<180)requestAnimationFrame(draw);else ctx.clearRect(0,0,c.width,c.height);}
+  draw();
+}
+
+let howtoOpen=true;
+function toggleHowto(){howtoOpen=!howtoOpen;document.getElementById('hb').style.display=howtoOpen?'':'none';document.getElementById('ha').textContent=howtoOpen?'▲':'▼';}
+
+// TABS
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',(i===0&&t==='game')||(i===1&&t==='browser')));
+  document.getElementById('game-tab').classList.toggle('show',t==='game');
+  document.getElementById('browser-tab').classList.toggle('show',t==='browser');
+  if(t==='browser')renderBrowser();
+}
+
+// BROWSER
+let rfCur='All';
+function setRF(r){
+  rfCur=r;
+  document.querySelectorAll('.rf').forEach(b=>b.classList.toggle('active',b.textContent===r));
+  renderBrowser();
+}
+function renderBrowser(){
+  const q=(document.getElementById('bsearch').value||'').toLowerCase().trim();
+  let list=JOKERS;
+  if(rfCur!=='All')list=list.filter(j=>j.rarity===rfCur);
+  if(q)list=list.filter(j=>j.name.toLowerCase().includes(q)||j.effect.toLowerCase().includes(q));
+  document.getElementById('bc').textContent=`Showing ${list.length} of ${JOKERS.length} jokers`;
+  document.getElementById('jg').innerHTML=list.map(j=>`<div class="jt"><div class="jt-emoji">${j.emoji}</div><div class="jt-name">${j.name}</div><div class="jt-rarity ${j.rarity}">${j.rarity}</div><div class="jt-type">${j.type}</div><div class="jt-effect">${j.effect}</div></div>`).join('');
+}
+
+upStats();
+newGame();
+</script>
+</body>
+</html>
